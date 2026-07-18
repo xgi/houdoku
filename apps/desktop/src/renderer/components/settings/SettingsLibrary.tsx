@@ -3,6 +3,7 @@ const { ipcRenderer } = require('electron');
 import { useRecoilState } from 'recoil';
 import ipcChannels from '@/common/constants/ipcChannels.json';
 import {
+  chapterListPageSizeState,
   confirmRemoveSeriesState,
   customDownloadsDirState,
   libraryCropCoversState,
@@ -11,6 +12,13 @@ import {
 import { Checkbox } from '@houdoku/ui/components/Checkbox';
 import { Label } from '@houdoku/ui/components/Label';
 import { Button } from '@houdoku/ui/components/Button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@houdoku/ui/components/Select';
 
 const defaultDownloadsDir = await ipcRenderer.invoke(ipcChannels.GET_PATH.DEFAULT_DOWNLOADS_DIR);
 
@@ -19,6 +27,7 @@ export const SettingsLibrary: React.FC = () => {
   const [confirmRemoveSeries, setConfirmRemoveSeries] = useRecoilState(confirmRemoveSeriesState);
   const [libraryCropCovers, setLibraryCropCovers] = useRecoilState(libraryCropCoversState);
   const [customDownloadsDir, setCustomDownloadsDir] = useRecoilState(customDownloadsDirState);
+  const [chapterListPageSize, setChapterListPageSize] = useRecoilState(chapterListPageSizeState);
 
   return (
     <>
@@ -53,6 +62,25 @@ export const SettingsLibrary: React.FC = () => {
             Crop cover images to library grid
           </Label>
         </div>
+      </div>
+
+      <div className="grid w-full items-center gap-1.5">
+        <Label htmlFor="selectChapterListPageSize">Chapters shown per page</Label>
+        <Select
+          value={`${chapterListPageSize}`}
+          onValueChange={(value) => setChapterListPageSize(Number(value))}
+        >
+          <SelectTrigger id="selectChapterListPageSize" className="w-[100px]">
+            <SelectValue placeholder={chapterListPageSize} />
+          </SelectTrigger>
+          <SelectContent>
+            {[10, 20, 50, 100].map((pageSize) => (
+              <SelectItem key={pageSize} value={`${pageSize}`}>
+                {pageSize}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid w-full items-center gap-1.5">

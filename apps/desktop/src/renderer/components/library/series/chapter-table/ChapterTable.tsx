@@ -27,6 +27,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   chapterLanguagesState,
   chapterListChOrderState,
+  chapterListPageSizeState,
   chapterListVolOrderState,
   customDownloadsDirState,
 } from '@/renderer/state/settingStates';
@@ -63,7 +64,7 @@ import { TableColumnSortOrder } from '@/common/models/types';
 import { FS_METADATA } from '@/common/temp_fs_metadata';
 import { ContextMenu, ContextMenuTrigger } from '@houdoku/ui/components/ContextMenu';
 import { ChapterTableContextMenu } from './ChapterTableContextMenu';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { currentTaskState } from '@/renderer/state/downloaderStates';
 
 const defaultDownloadsDir = await ipcRenderer.invoke(ipcChannels.GET_PATH.DEFAULT_DOWNLOADS_DIR);
@@ -86,6 +87,8 @@ export function ChapterTable(props: ChapterTableProps) {
   const chapterLanguages = useRecoilValue(chapterLanguagesState);
   const [chapterListVolOrder, setChapterListVolOrder] = useRecoilState(chapterListVolOrderState);
   const [chapterListChOrder, setChapterListChOrder] = useRecoilState(chapterListChOrderState);
+  const [chapterListPageSize, setChapterListPageSize] = useRecoilState(chapterListPageSizeState);
+  const [pageIndex, setPageIndex] = useState(0);
   const [chapterDownloadStatuses, setChapterDownloadStatuses] = useRecoilState(
     chapterDownloadStatusesState,
   );
@@ -243,6 +246,17 @@ export function ChapterTable(props: ChapterTableProps) {
     getPaginationRowModel: getPaginationRowModel(),
     manualSorting: true,
     manualFiltering: true,
+    state: {
+      pagination: { pageIndex, pageSize: chapterListPageSize },
+    },
+    onPaginationChange: (updater) => {
+      const newPagination =
+        typeof updater === 'function'
+          ? updater({ pageIndex, pageSize: chapterListPageSize })
+          : updater;
+      setPageIndex(newPagination.pageIndex);
+      setChapterListPageSize(newPagination.pageSize);
+    },
   });
 
   const updateDownloadStatuses = () => {
