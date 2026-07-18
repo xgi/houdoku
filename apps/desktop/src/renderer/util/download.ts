@@ -22,6 +22,23 @@ export async function downloadCover(series: Series) {
 }
 
 /**
+ * Get the URL (or, for filesystem-backed series, the local path) of the first page of a
+ * series' first chapter, for use as an automatically-generated cover.
+ * Returns undefined if the series has no chapters or its first chapter has no pages.
+ * @param series the series to look up
+ */
+export async function getFirstChapterPageUrl(series: Series): Promise<string | undefined> {
+  const chapters: Chapter[] = await ipcRenderer.invoke(
+    ipcChannels.EXTENSION.GET_CHAPTERS,
+    series.extensionId,
+    series.sourceId,
+  );
+
+  const firstChapter = chapters
+    .filter((chapter) => !Number.isNaN(parseFloat(chapter.chapterNumber)))
+    .sort((a, b) => parseFloat(a.chapterNumber) - parseFloat(b.chapterNumber))[0];
+  if (firstChapter === undefined) return undefined;
+
  * Get the URL (or, for filesystem-backed series, the local path) of a chapter's first page.
  * Returns undefined if the chapter has no pages.
  * @param series the chapter's parent series
@@ -35,6 +52,7 @@ export async function getChapterFirstPageUrl(
     ipcChannels.EXTENSION.GET_PAGE_REQUESTER_DATA,
     series.extensionId,
     series.sourceId,
+    firstChapter.sourceId,
     chapter.sourceId,
   );
   const pageUrls: string[] = await ipcRenderer.invoke(
@@ -44,6 +62,7 @@ export async function getChapterFirstPageUrl(
   );
 
   return pageUrls[0];
+}
 }
 
 /**
