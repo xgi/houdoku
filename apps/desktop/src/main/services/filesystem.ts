@@ -7,6 +7,8 @@ import {
   downloadThumbnail,
   getThumbnailPath,
   deleteThumbnail,
+  getChapterThumbnailPath,
+  deleteChapterThumbnails,
   getChaptersDownloaded,
   getChapterDownloaded,
   listDirectory,
@@ -65,6 +67,17 @@ export const createFilesystemIpcHandlers = (ipcMain: IpcMain) => {
 
   ipcMain.handle(ipcChannels.FILESYSTEM.DELETE_THUMBNAIL, (_event, series: Series) => {
     return deleteThumbnail(series, THUMBNAILS_DIR);
+  });
+
+  ipcMain.handle(
+    ipcChannels.FILESYSTEM.GET_CHAPTER_THUMBNAIL_PATH,
+    (_event, series: Series, chapter: Chapter, pageUrl: string | undefined) => {
+      return getChapterThumbnailPath(series, chapter, pageUrl, THUMBNAILS_DIR);
+    },
+  );
+
+  ipcMain.handle(ipcChannels.FILESYSTEM.DELETE_CHAPTER_THUMBNAILS, (_event, series: Series) => {
+    return deleteChapterThumbnails(series, THUMBNAILS_DIR);
   });
 
   ipcMain.handle(

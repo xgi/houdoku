@@ -44,6 +44,7 @@ export function removeSeries(series: Series, setSeriesList: (seriesList: Series[
 
   library.removeSeries(series.id);
   ipcRenderer.invoke(ipcChannels.FILESYSTEM.DELETE_THUMBNAIL, series);
+  ipcRenderer.invoke(ipcChannels.FILESYSTEM.DELETE_CHAPTER_THUMBNAILS, series);
   setSeriesList(library.fetchSeriesList());
 }
 

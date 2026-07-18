@@ -27,6 +27,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   chapterLanguagesState,
   chapterListChOrderState,
+  chapterListViewState,
   chapterListVolOrderState,
   customDownloadsDirState,
 } from '@/renderer/state/settingStates';
@@ -50,8 +51,11 @@ import {
   EyeOff,
   FileCheck,
   LanguagesIcon,
+  LayoutGrid,
   Play,
+  Rows2,
   Settings2,
+  TableIcon,
 } from 'lucide-react';
 import { ChapterTableLanguageFilter } from './ChapterTableLanguageFilter';
 import { ChapterTableGroupFilter } from './ChapterTableGroupFilter';
@@ -59,10 +63,11 @@ import { markChapters } from '@/renderer/features/library/utils';
 import { downloaderClient } from '@/renderer/services/downloader';
 import ipcChannels from '@/common/constants/ipcChannels.json';
 import { Checkbox } from '@houdoku/ui/components/Checkbox';
-import { TableColumnSortOrder } from '@/common/models/types';
+import { ChapterListView, TableColumnSortOrder } from '@/common/models/types';
 import { FS_METADATA } from '@/common/temp_fs_metadata';
 import { ContextMenu, ContextMenuTrigger } from '@houdoku/ui/components/ContextMenu';
 import { ChapterTableContextMenu } from './ChapterTableContextMenu';
+import { ChapterGrid } from './ChapterGrid';
 import { useEffect } from 'react';
 import { currentTaskState } from '@/renderer/state/downloaderStates';
 
@@ -86,6 +91,7 @@ export function ChapterTable(props: ChapterTableProps) {
   const chapterLanguages = useRecoilValue(chapterLanguagesState);
   const [chapterListVolOrder, setChapterListVolOrder] = useRecoilState(chapterListVolOrderState);
   const [chapterListChOrder, setChapterListChOrder] = useRecoilState(chapterListChOrderState);
+  const [chapterListView, setChapterListView] = useRecoilState(chapterListViewState);
   const [chapterDownloadStatuses, setChapterDownloadStatuses] = useRecoilState(
     chapterDownloadStatusesState,
   );
@@ -341,34 +347,65 @@ export function ChapterTable(props: ChapterTableProps) {
               />
             </div>
             <div className="flex space-x-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="ml-auto">
-                    <Settings2 className="w-4 h-4" />
-                    View
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Columns</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {table
-                    .getAllColumns()
-                    .filter((column) => column.getCanHide())
-                    .map((column) => {
-                      return (
-                        <DropdownMenuCheckboxItem
-                          key={column.id}
-                          className="capitalize"
-                          checked={column.getIsVisible()}
-                          onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                          onSelect={(event) => event.preventDefault()}
-                        >
-                          {column.id}
-                        </DropdownMenuCheckboxItem>
-                      );
-                    })}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex">
+                <Button
+                  variant={chapterListView === ChapterListView.Table ? 'secondary' : 'outline'}
+                  size="icon"
+                  className="rounded-r-none"
+                  title="Table view"
+                  onClick={() => setChapterListView(ChapterListView.Table)}
+                >
+                  <TableIcon className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={chapterListView === ChapterListView.Grid ? 'secondary' : 'outline'}
+                  size="icon"
+                  className="rounded-none -ml-px"
+                  title="Grid view"
+                  onClick={() => setChapterListView(ChapterListView.Grid)}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={chapterListView === ChapterListView.List ? 'secondary' : 'outline'}
+                  size="icon"
+                  className="rounded-l-none -ml-px"
+                  title="List view"
+                  onClick={() => setChapterListView(ChapterListView.List)}
+                >
+                  <Rows2 className="w-4 h-4" />
+                </Button>
+              </div>
+              {chapterListView === ChapterListView.Table && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="ml-auto">
+                      <Settings2 className="w-4 h-4" />
+                      View
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Columns</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {table
+                      .getAllColumns()
+                      .filter((column) => column.getCanHide())
+                      .map((column) => {
+                        return (
+                          <DropdownMenuCheckboxItem
+                            key={column.id}
+                            className="capitalize"
+                            checked={column.getIsVisible()}
+                            onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                            onSelect={(event) => event.preventDefault()}
+                          >
+                            {column.id}
+                          </DropdownMenuCheckboxItem>
+                        );
+                      })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {getNextUnreadChapter() && (
                 <Link to={`${routes.READER}/${props.series.id}/${getNextUnreadChapter()?.id}`}>
                   <Button variant="outline">
@@ -381,68 +418,78 @@ export function ChapterTable(props: ChapterTableProps) {
           </>
         )}
       </div>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <ContextMenu key={row.id}>
-                  <ContextMenuTrigger asChild>
-                    <TableRow
-                      className="cursor-pointer"
-                      data-state={row.getIsSelected() && 'selected'}
-                      onClick={() =>
-                        navigate(`${routes.READER}/${props.series.id}/${row.original.id}`)
-                      }
-                    >
-                      {row.getVisibleCells().map((cell) => {
-                        const canClickThrough = ['select', 'icons'].includes(
-                          cell.column.columnDef.id!,
-                        );
-                        return (
-                          <TableCell
-                            className={canClickThrough ? 'cursor-default' : ''}
-                            key={cell.id}
-                            onClick={(e) => canClickThrough && e.stopPropagation()}
-                          >
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  </ContextMenuTrigger>
-                  <ChapterTableContextMenu
-                    series={props.series}
-                    chapter={row.original}
-                    selectFunc={(chapters: Chapter[]) => selectChapters(chapters, true)}
-                  />
-                </ContextMenu>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {chapterListView === ChapterListView.Grid || chapterListView === ChapterListView.List ? (
+        <ChapterGrid
+          series={props.series}
+          table={table}
+          chapterDownloadStatuses={chapterDownloadStatuses}
+          selectChapters={selectChapters}
+          layout={chapterListView === ChapterListView.List ? 'list' : 'grid'}
+        />
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => {
+                    return (
+                      <TableHead key={header.id}>
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(header.column.columnDef.header, header.getContext())}
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <ContextMenu key={row.id}>
+                    <ContextMenuTrigger asChild>
+                      <TableRow
+                        className="cursor-pointer"
+                        data-state={row.getIsSelected() && 'selected'}
+                        onClick={() =>
+                          navigate(`${routes.READER}/${props.series.id}/${row.original.id}`)
+                        }
+                      >
+                        {row.getVisibleCells().map((cell) => {
+                          const canClickThrough = ['select', 'icons'].includes(
+                            cell.column.columnDef.id!,
+                          );
+                          return (
+                            <TableCell
+                              className={canClickThrough ? 'cursor-default' : ''}
+                              key={cell.id}
+                              onClick={(e) => canClickThrough && e.stopPropagation()}
+                            >
+                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    </ContextMenuTrigger>
+                    <ChapterTableContextMenu
+                      series={props.series}
+                      chapter={row.original}
+                      selectFunc={(chapters: Chapter[]) => selectChapters(chapters, true)}
+                    />
+                  </ContextMenu>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
       <ChapterTablePagination table={table} />
     </div>
   );

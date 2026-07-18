@@ -183,6 +183,17 @@ export async function getThumbnailPath(
 }
 
 export async function downloadThumbnail(thumbnailPath: string, data: string | BlobPart) {
+  // the filesystem extension's getImage resolves to a plain local path rather than a fetchable
+  // URL (e.g. http(s), data, blob); in that case just copy the file directly
+  if (typeof data === 'string' && !/^(https?|data|blob|file):/i.test(data)) {
+    fs.copyFile(data, thumbnailPath, (err: NodeJS.ErrnoException | null) => {
+      if (err) {
+        console.error(err);
+      }
+    });
+    return;
+  }
+
   const url = typeof data === 'string' ? data : URL.createObjectURL(new Blob([data]));
 
   fetch(url)
@@ -218,4 +229,50 @@ export async function deleteThumbnail(series: Series, thumbnailsDir: string) {
       });
     }
   }
+}
+
+const CHAPTER_THUMBNAILS_SUBDIR = 'chapters';
+
+/**
+ * Get the expected path for a saved chapter thumbnail (i.e. its first page, used to represent
+ * the chapter in grid views).
+ * The thumbnail does not necessarily exist; this just provides the filename that it would/should
+ * exist at. Returns null if the chapter or series does not have a database id, or no source page
+ * URL was found for it.
+ * @param series
+ * @param chapter
+ * @param pageUrl the URL (or local path) of the chapter's first page, used to infer a file extension
+ * @param thumbnailsDir the base thumbnail directory
+ */
+export async function getChapterThumbnailPath(
+  series: Series,
+  chapter: Chapter,
+  pageUrl: string | undefined,
+  thumbnailsDir: string,
+): Promise<string | null> {
+  if (series.id === undefined || chapter.id === undefined || !pageUrl) return null;
+
+  const seriesThumbnailsDir = path.join(thumbnailsDir, CHAPTER_THUMBNAILS_SUBDIR, series.id);
+  if (!fs.existsSync(seriesThumbnailsDir)) {
+    fs.mkdirSync(seriesThumbnailsDir, { recursive: true });
+  }
+
+  const extMatch = pageUrl.match(/\.(gif|jpe?g|tiff?|png|webp|bmp)$/i);
+  const ext = extMatch ? extMatch[1] : 'jpg';
+  return path.join(seriesThumbnailsDir, `${chapter.id}.${ext}`);
+}
+
+/**
+ * Delete all cached chapter thumbnails for a series from the filesystem.
+ * This does not necessarily require any thumbnails to exist.
+ * @param series the series to delete chapter thumbnails for
+ */
+export async function deleteChapterThumbnails(series: Series, thumbnailsDir: string) {
+  if (series.id === undefined) return;
+
+  const seriesThumbnailsDir = path.join(thumbnailsDir, CHAPTER_THUMBNAILS_SUBDIR, series.id);
+  if (!fs.existsSync(seriesThumbnailsDir)) return;
+
+  console.debug(`Deleting chapter thumbnails at ${seriesThumbnailsDir}`);
+  await rimraf(seriesThumbnailsDir);
 }
