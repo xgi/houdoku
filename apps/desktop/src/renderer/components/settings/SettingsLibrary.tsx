@@ -4,6 +4,7 @@ import { useRecoilState } from 'recoil';
 import ipcChannels from '@/common/constants/ipcChannels.json';
 import {
   chapterListPageSizeState,
+  autoSetCoverFromFirstChapterState,
   confirmRemoveSeriesState,
   customDownloadsDirState,
   libraryCropCoversState,
@@ -28,6 +29,9 @@ export const SettingsLibrary: React.FC = () => {
   const [libraryCropCovers, setLibraryCropCovers] = useRecoilState(libraryCropCoversState);
   const [customDownloadsDir, setCustomDownloadsDir] = useRecoilState(customDownloadsDirState);
   const [chapterListPageSize, setChapterListPageSize] = useRecoilState(chapterListPageSizeState);
+  const [autoSetCoverFromFirstChapter, setAutoSetCoverFromFirstChapter] = useRecoilState(
+    autoSetCoverFromFirstChapterState,
+  );
 
   return (
     <>
@@ -60,6 +64,16 @@ export const SettingsLibrary: React.FC = () => {
           />
           <Label htmlFor="checkboxLibraryCropCovers" className="font-normal">
             Crop cover images to library grid
+          </Label>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Checkbox
+            id="checkboxAutoSetCoverFromFirstChapter"
+            checked={autoSetCoverFromFirstChapter}
+            onCheckedChange={(checked) => setAutoSetCoverFromFirstChapter(checked === true)}
+          />
+          <Label htmlFor="checkboxAutoSetCoverFromFirstChapter" className="font-normal">
+            Automatically set cover from first chapter page when adding a series without one
           </Label>
         </div>
       </div>

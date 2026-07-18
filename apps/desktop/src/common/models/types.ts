@@ -98,6 +98,8 @@ export enum GeneralSetting {
   ChapterListVolOrder = 'ChapterListVolOrder',
   ChapterListChOrder = 'ChapterListChOrder',
   ChapterListPageSize = 'ChapterListPageSize',
+  AutoSetCoverFromFirstChapter = 'AutoSetCoverFromFirstChapter',
+  ChapterListView = 'ChapterListView',
 }
 
 export enum ProgressFilter {
@@ -117,6 +119,12 @@ export enum LibraryView {
   GridCompact = 'GRID_COMPACT',
   GridCoversOnly = 'GRID_COVERS_ONLY',
   GridComfortable = 'GRID_COMFORTABLE',
+  List = 'LIST',
+}
+
+export enum ChapterListView {
+  Table = 'TABLE',
+  Grid = 'GRID',
   List = 'LIST',
 }
 
@@ -209,6 +217,8 @@ export const SettingTypes = {
   [GeneralSetting.ChapterListVolOrder]: SettingType.STRING,
   [GeneralSetting.ChapterListChOrder]: SettingType.STRING,
   [GeneralSetting.ChapterListPageSize]: SettingType.NUMBER,
+  [GeneralSetting.AutoSetCoverFromFirstChapter]: SettingType.BOOLEAN,
+  [GeneralSetting.ChapterListView]: SettingType.STRING,
 
   [ReaderSetting.FitContainToWidth]: SettingType.BOOLEAN,
   [ReaderSetting.FitContainToHeight]: SettingType.BOOLEAN,
@@ -262,6 +272,8 @@ export const DefaultSettings = {
   [GeneralSetting.ChapterListVolOrder]: TableColumnSortOrder.None,
   [GeneralSetting.ChapterListChOrder]: TableColumnSortOrder.Descending,
   [GeneralSetting.ChapterListPageSize]: 10,
+  [GeneralSetting.AutoSetCoverFromFirstChapter]: true,
+  [GeneralSetting.ChapterListView]: ChapterListView.Table,
 
   [ReaderSetting.ReadingDirection]: ReadingDirection.LeftToRight,
   [ReaderSetting.PageStyle]: PageStyle.Single,

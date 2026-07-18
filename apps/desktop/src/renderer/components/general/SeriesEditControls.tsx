@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Language, Series, SeriesStatus, Languages, LanguageKey } from '@tiyo/common';
 const { ipcRenderer } = require('electron');
 import ipcChannels from '@/common/constants/ipcChannels.json';
@@ -6,6 +6,8 @@ import constants from '@/common/constants/constants.json';
 import ExtensionImage from './ExtensionImage';
 import { FS_METADATA } from '@/common/temp_fs_metadata';
 import blankCover from '@/renderer/img/blank_cover.png';
+import { getFirstChapterPageUrl } from '@/renderer/util/download';
+import { toast } from '@houdoku/ui/hooks/use-toast';
 import { Label } from '@houdoku/ui/components/Label';
 import { Input } from '@houdoku/ui/components/Input';
 import { InputTags } from '@houdoku/ui/components/InputTags';
@@ -16,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@houdoku/ui/components/Select';
-import { ImageIcon } from 'lucide-react';
+import { ImageIcon, Loader2Icon, WandSparklesIcon } from 'lucide-react';
 import { Button } from '@houdoku/ui/components/Button';
 
 type Props = {
@@ -26,6 +28,8 @@ type Props = {
 };
 
 export const SeriesEditControls: React.FC<Props> = (props: Props) => {
+  const [loadingAutoCover, setLoadingAutoCover] = useState(false);
+
   const getCoverSrcUrl = () => {
     if (props.series.extensionId === FS_METADATA.id) {
       return props.series.remoteCoverUrl
@@ -33,6 +37,29 @@ export const SeriesEditControls: React.FC<Props> = (props: Props) => {
         : blankCover;
     }
     return props.series.remoteCoverUrl;
+  };
+
+  const handleAutoCover = async () => {
+    setLoadingAutoCover(true);
+    try {
+      const url = await getFirstChapterPageUrl(props.series);
+      if (url === undefined) {
+        toast({
+          title: 'Could not set cover',
+          description: 'No chapters or pages were found for this series.',
+        });
+        return;
+      }
+      props.setSeries({ ...props.series, remoteCoverUrl: url });
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: 'Could not set cover',
+        description: 'An error occurred while fetching the first chapter page.',
+      });
+    } finally {
+      setLoadingAutoCover(false);
+    }
   };
 
   return (
@@ -75,6 +102,21 @@ export const SeriesEditControls: React.FC<Props> = (props: Props) => {
             }
           >
             {props.series.remoteCoverUrl || 'Select cover'}
+          </Button>
+        </div>
+        <div className="relative -mt-1 mb-2">
+          {loadingAutoCover ? (
+            <Loader2Icon className="absolute left-2 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+          ) : (
+            <WandSparklesIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          )}
+          <Button
+            className="cursor-pointer pl-8 w-full truncate"
+            variant="outline"
+            disabled={!props.editable || loadingAutoCover}
+            onClick={handleAutoCover}
+          >
+            Use first chapter page
           </Button>
         </div>
       </div>
