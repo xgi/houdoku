@@ -8,6 +8,7 @@ import {
   saveTrackerSetting,
 } from '../features/settings/utils';
 import {
+  ChapterListView,
   DefaultSettings,
   GeneralSetting,
   IntegrationSetting,
@@ -73,6 +74,7 @@ export const libraryCropCoversState = atm<boolean>(GeneralSetting.LibraryCropCov
 export const chapterListVolOrderState = atm<TableColumnSortOrder>(GeneralSetting.ChapterListVolOrder);
 export const chapterListChOrderState = atm<TableColumnSortOrder>(GeneralSetting.ChapterListChOrder);
 export const chapterListPageSizeState = atm<number>(GeneralSetting.ChapterListPageSize);
+export const chapterListViewState = atm<ChapterListView>(GeneralSetting.ChapterListView);
 export const themeState = atm<ApplicationTheme>(GeneralSetting.ApplicationTheme);
 
 export const fitContainToWidthState = atm<boolean>(ReaderSetting.FitContainToWidth);
