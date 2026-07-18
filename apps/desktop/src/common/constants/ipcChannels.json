@@ -57,6 +57,8 @@
     "GET_THUMBNAIL_PATH": "filesystem-get-thumbnail-path",
     "DOWNLOAD_THUMBNAIL": "filesystem-download-thumbnail",
     "DELETE_THUMBNAIL": "filesystem-delete-thumbnail",
+    "GET_CHAPTER_THUMBNAIL_PATH": "filesystem-get-chapter-thumbnail-path",
+    "DELETE_CHAPTER_THUMBNAILS": "filesystem-delete-chapter-thumbnails",
     "LIST_DIRECTORY": "filesystem-list-directory"
   },
   "TRACKER_MANAGER": {

@@ -1,4 +1,4 @@
-import { Series } from '@tiyo/common';
+import { Chapter, Series } from '@tiyo/common';
 const { ipcRenderer } = require('electron');
 import ipcChannels from '@/common/constants/ipcChannels.json';
 
@@ -16,6 +16,60 @@ export async function downloadCover(series: Series) {
     series.extensionId,
     series,
     series.remoteCoverUrl,
+  );
+
+  await ipcRenderer.invoke(ipcChannels.FILESYSTEM.DOWNLOAD_THUMBNAIL, thumbnailPath, data);
+}
+
+/**
+ * Get the URL (or, for filesystem-backed series, the local path) of a chapter's first page.
+ * Returns undefined if the chapter has no pages.
+ * @param series the chapter's parent series
+ * @param chapter the chapter to look up
+ */
+export async function getChapterFirstPageUrl(
+  series: Series,
+  chapter: Chapter,
+): Promise<string | undefined> {
+  const pageRequesterData = await ipcRenderer.invoke(
+    ipcChannels.EXTENSION.GET_PAGE_REQUESTER_DATA,
+    series.extensionId,
+    series.sourceId,
+    chapter.sourceId,
+  );
+  const pageUrls: string[] = await ipcRenderer.invoke(
+    ipcChannels.EXTENSION.GET_PAGE_URLS,
+    series.extensionId,
+    pageRequesterData,
+  );
+
+  return pageUrls[0];
+}
+
+/**
+ * Download a chapter's thumbnail (its first page) to the filesystem.
+ * The thumbnail is saved in the internal thumbnail directory; see getChapterThumbnailPath.
+ * Does nothing if the chapter has no pages, or is not yet part of the library (no database id).
+ * @param series the chapter's parent series
+ * @param chapter the chapter to download a thumbnail for
+ */
+export async function downloadChapterThumbnail(series: Series, chapter: Chapter) {
+  const pageUrl = await getChapterFirstPageUrl(series, chapter);
+  if (!pageUrl) return;
+
+  const thumbnailPath = await ipcRenderer.invoke(
+    ipcChannels.FILESYSTEM.GET_CHAPTER_THUMBNAIL_PATH,
+    series,
+    chapter,
+    pageUrl,
+  );
+  if (thumbnailPath === null) return;
+
+  const data = await ipcRenderer.invoke(
+    ipcChannels.EXTENSION.GET_IMAGE,
+    series.extensionId,
+    series,
+    pageUrl,
   );
 
   await ipcRenderer.invoke(ipcChannels.FILESYSTEM.DOWNLOAD_THUMBNAIL, thumbnailPath, data);
