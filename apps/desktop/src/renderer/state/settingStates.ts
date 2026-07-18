@@ -73,6 +73,8 @@ export const libraryCropCoversState = atm<boolean>(GeneralSetting.LibraryCropCov
 export const chapterListVolOrderState = atm<TableColumnSortOrder>(GeneralSetting.ChapterListVolOrder);
 export const chapterListChOrderState = atm<TableColumnSortOrder>(GeneralSetting.ChapterListChOrder);
 export const chapterListPageSizeState = atm<number>(GeneralSetting.ChapterListPageSize);
+// biome-ignore format: TODO ignore block
+export const autoSetCoverFromFirstChapterState = atm<boolean>(GeneralSetting.AutoSetCoverFromFirstChapter);
 export const themeState = atm<ApplicationTheme>(GeneralSetting.ApplicationTheme);
 
 export const fitContainToWidthState = atm<boolean>(ReaderSetting.FitContainToWidth);

@@ -7,7 +7,9 @@ import { useNavigate } from 'react-router-dom';
 import ipcChannels from '@/common/constants/ipcChannels.json';
 import { SeriesEditControls } from '../general/SeriesEditControls';
 import { importingState, importQueueState } from '@/renderer/state/libraryStates';
+import { autoSetCoverFromFirstChapterState } from '@/renderer/state/settingStates';
 import { goToSeries } from '@/renderer/features/library/utils';
+import { getFirstChapterPageUrl } from '@/renderer/util/download';
 import {
   Dialog,
   DialogContent,
@@ -32,6 +34,7 @@ const AddSeriesModal: React.FC<Props> = (props: Props) => {
   const [previewSeries, setPreviewSeries] = useState<Series>();
   const [importQueue, setImportQueue] = useRecoilState(importQueueState);
   const importing = useRecoilValue(importingState);
+  const autoSetCoverFromFirstChapter = useRecoilValue(autoSetCoverFromFirstChapterState);
 
   useEffect(() => {
     setLoadingDetails(true);
@@ -46,9 +49,18 @@ const AddSeriesModal: React.FC<Props> = (props: Props) => {
       );
       ipcRenderer
         .invoke(ipcChannels.EXTENSION.GET_SERIES, props.series.extensionId, props.series.sourceId)
-        .then((series?: Series) => {
+        .then(async (series?: Series) => {
           if (series !== undefined) {
             console.debug(`AddSeriesModal found matching series ${series?.sourceId}`);
+
+            if (autoSetCoverFromFirstChapter && !series.remoteCoverUrl) {
+              const firstPageUrl = await getFirstChapterPageUrl(series).catch((e) => {
+                console.error(e);
+                return undefined;
+              });
+              if (firstPageUrl) series = { ...series, remoteCoverUrl: firstPageUrl };
+            }
+
             setCustomSeries(series);
           }
           return series;
@@ -56,7 +68,7 @@ const AddSeriesModal: React.FC<Props> = (props: Props) => {
         .finally(() => setLoadingDetails(false))
         .catch((e) => console.error(e));
     }
-  }, [props.series]);
+  }, [props.series, autoSetCoverFromFirstChapter]);
 
   useEffect(() => {
     if (previewSeries && !importing) {
